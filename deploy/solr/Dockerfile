@@ -1,5 +1,8 @@
 FROM solr:9.8
 
+COPY entrypoint.sh /usr/local/bin/skilldrift-solr-entrypoint.sh
+RUN chmod +x /usr/local/bin/skilldrift-solr-entrypoint.sh
+
 EXPOSE 8983
 
-CMD ["bash", "-lc", "chown -R solr:solr /var/solr && exec gosu solr:solr solr-precreate jobs_core"]
+CMD ["/usr/local/bin/skilldrift-solr-entrypoint.sh"]

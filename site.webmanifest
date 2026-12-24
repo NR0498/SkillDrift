@@ -1,0 +1,16 @@
+{
+  "name": "SkillDrift",
+  "short_name": "SkillDrift",
+  "description": "Track technology skill demand trends across daily job posting snapshots.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07111f",
+  "theme_color": "#07111f",
+  "icons": [
+    {
+      "src": "/static/img/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

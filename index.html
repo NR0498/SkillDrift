@@ -4,211 +4,399 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="See which technology skills are gaining or losing demand in live job postings.">
-  <title>SkillDrift</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#f4f5f2">
+  <title>SkillDrift — Tech Skill Demand Tracker</title>
+  <link rel="canonical" href="https://skilldrift.vercel.app/">
+  <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SkillDrift">
+  <meta property="og:title" content="SkillDrift — Tech Skill Demand Tracker">
+  <meta property="og:description" content="Track which technology skills are gaining or losing hiring demand across daily job posting snapshots.">
+  <meta property="og:url" content="https://skilldrift.vercel.app/">
+  <meta property="og:image" content="https://skilldrift.vercel.app/static/img/og-card.svg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SkillDrift — Tech Skill Demand Tracker">
+  <meta name="twitter:description" content="Daily tech skill demand trends and full-text job search.">
+  <meta name="twitter:image" content="https://skilldrift.vercel.app/static/img/og-card.svg">
+  <link rel="preload" href="/static/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/media/skilldrift-intro-poster.jpg" as="image">
+  <link rel="stylesheet" href="/static/fonts/font.css">
   <link rel="stylesheet" href="/styles.css">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "SkillDrift",
+      "url": "https://skilldrift.vercel.app/",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web",
+      "description": "Technology skill demand tracker analyzing daily job posting snapshots with PySpark trend analytics and location-aware full-text search."
+    }
+  </script>
 </head>
 <body>
-  <div class="shell">
-    <header class="topbar">
-      <div class="brand-lockup">
-        <div class="brand-mark">SD</div>
-        <div>
-          <div class="brand-name">SkillDrift</div>
-          <div class="brand-tagline">Plain-language skill demand tracker</div>
-        </div>
-      </div>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">SkillDrift</a>
       <div class="topbar-actions">
-        <div class="pill" id="health-pill" aria-live="polite">Checking data source...</div>
-        <button class="ghost-button" id="settings-button" type="button">Connect data source</button>
+        <button class="pill" id="health-pill" type="button" data-tone="neutral" aria-live="polite"
+          aria-expanded="false" aria-controls="system-status-panel">
+          Checking data sources...
+        </button>
+        <button class="ghost-button" id="sources-button" type="button"
+          aria-expanded="false" aria-controls="system-status-panel">
+          Data sources
+        </button>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <main class="page">
-      <section class="hero panel">
-        <div class="hero-copy">
-          <p class="eyebrow">What is changing in the job market</p>
-          <h1>See which skills are rising, which are slowing down, and what jobs mention them.</h1>
-          <p class="hero-text">
-            SkillDrift turns job posting data into a simple dashboard. You can search for a skill in plain English,
-            compare demand trends, and quickly understand whether a skill is appearing more often or less often.
+  <div class="shell">
+    <section class="status-drawer" id="system-status-panel" aria-label="System health and data sources" hidden>
+      <div class="status-drawer-head">
+        <h2>Pre-connected data sources and system status</h2>
+        <button type="button" class="secondary-button" id="refresh-status-btn">Refresh status</button>
+      </div>
+      <dl class="status-drawer-grid" id="status-drawer-grid">
+        <div class="status-kv">
+          <dt class="metric-label">Database</dt>
+          <dd id="sys-db">--</dd>
+        </div>
+        <div class="status-kv">
+          <dt class="metric-label">Apache Solr</dt>
+          <dd id="sys-solr">--</dd>
+        </div>
+        <div class="status-kv">
+          <dt class="metric-label">Search mode</dt>
+          <dd id="sys-search-mode">--</dd>
+        </div>
+        <div class="status-kv">
+          <dt class="metric-label">Tech role coverage</dt>
+          <dd id="sys-tech-coverage">--</dd>
+        </div>
+        <div class="status-kv">
+          <dt class="metric-label">Last trend run</dt>
+          <dd id="sys-computed-at">--</dd>
+        </div>
+        <div class="status-kv">
+          <dt class="metric-label">Connected providers</dt>
+          <dd class="source-badges" id="sys-sources"></dd>
+        </div>
+      </dl>
+    </section>
+
+    <div class="provenance-banner" id="provenance-banner" role="status" hidden>
+      <span id="provenance-message"></span>
+      <button type="button" class="banner-retry-btn" id="retry-live-btn" hidden>Retry live data</button>
+    </div>
+
+    <main class="page" id="main-content" tabindex="-1">
+      <section class="intro-landing" id="intro-landing" aria-labelledby="landing-title">
+        <div class="intro-copy">
+          <h1 id="landing-title">Track which tech skills employers are hiring for</h1>
+          <p class="lede">
+            SkillDrift monitors 5 pre-connected public job boards daily, measures 30-day hiring drift with PySpark,
+            and filters live roles by your location.
           </p>
+          <div class="intro-actions">
+            <a class="ts-button" href="#desk-title">Explore live trends</a>
+            <button type="button" class="secondary-button" id="intro-search-cta">Search jobs near you</button>
+            <button type="button" class="ghost-button" id="intro-play-toggle" aria-pressed="false">Pause video</button>
+          </div>
+        </div>
+        <figure class="intro-stage">
+          <video id="intro-video" class="intro-video" autoplay muted loop playsinline preload="metadata"
+            width="1280" height="720"
+            poster="/static/media/skilldrift-intro-poster.jpg"
+            aria-label="Animated overview of SkillDrift showing five pre-connected job boards, PySpark skill drift analytics, and location-aware job search">
+            <source src="/static/media/skilldrift-intro.webm" type="video/webm">
+          </video>
+          <figcaption class="intro-caption">
+            Product walkthrough: five live boards, 30-day PySpark skill drift, and local-first job search.
+          </figcaption>
+        </figure>
+      </section>
 
-          <form class="search-card" id="search-form" role="search">
-            <label class="search-label" for="query">Search by skill, role, or keyword</label>
-            <div class="search-row">
-              <input id="query" name="query" type="search" minlength="2" maxlength="200" required
-                placeholder="Try Python, React, data analyst, or Kubernetes">
-              <button id="search-button" type="submit">Search</button>
+      <section class="ts-inspector desk" aria-labelledby="desk-title">
+        <div class="title">
+          <h2 class="ts-title" id="desk-title">Which tech skills are showing up more in job posts</h2>
+          <p class="lede">
+            Each skill’s share of tech postings, measured across daily snapshots of 5 pre-connected public job boards.
+          </p>
+        </div>
+
+        <div class="tools" aria-label="List controls">
+          <div class="filter-tabs" role="tablist" aria-label="Filter skills by direction">
+            <button type="button" class="filter-tab is-active" data-direction="all" role="tab" aria-selected="true">All</button>
+            <button type="button" class="filter-tab" data-direction="rising" role="tab" aria-selected="false">Rising</button>
+            <button type="button" class="filter-tab" data-direction="declining" role="tab" aria-selected="false">Declining</button>
+            <button type="button" class="filter-tab" data-direction="stable" role="tab" aria-selected="false">Stable</button>
+          </div>
+          <div class="trend-right-controls">
+            <label class="field-inline">
+              <span class="sr-only">Filter skills by name</span>
+              <input id="skill-filter" type="search" placeholder="Find a skill" aria-label="Filter tracked skills by name">
+            </label>
+            <label class="field-inline">
+              <span>Sort</span>
+              <select id="trend-sort" aria-label="Sort skills">
+                <option value="drift">Biggest change</option>
+                <option value="demand">Highest share</option>
+                <option value="slope">Fastest daily slope</option>
+                <option value="alpha">A–Z</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="work">
+          <div class="work-head">
+            <h2 id="trends-heading">Skills in the latest trend run</h2>
+            <p class="section-note" id="trend-note">Loading the latest trend run...</p>
+          </div>
+          <div class="trend-grid" id="trend-grid" aria-live="polite"></div>
+        </div>
+
+        <div class="scope">
+          <dl class="facts" id="stat-grid">
+            <div class="fact">
+              <dt>Rising</dt>
+              <dd class="fact-value positive" id="rising-skills">--</dd>
+              <dd class="fact-help">Larger share of recent tech posts.</dd>
             </div>
-            <div class="suggestions" aria-label="Quick search examples">
+            <div class="fact">
+              <dt>Declining</dt>
+              <dd class="fact-value negative" id="declining-skills">--</dd>
+              <dd class="fact-help">Smaller share than at the window start.</dd>
+            </div>
+            <div class="fact">
+              <dt>Tracked skills</dt>
+              <dd class="fact-value" id="tracked-skills">--</dd>
+              <dd class="fact-help" id="stable-skills-help">Skills analyzed per snapshot.</dd>
+            </div>
+            <div class="fact">
+              <dt>Distinct jobs</dt>
+              <dd class="fact-value" id="distinct-jobs">--</dd>
+              <dd class="fact-help" id="sources-help">Unique jobs across sources.</dd>
+            </div>
+            <div class="fact">
+              <dt>Snapshot records</dt>
+              <dd class="fact-value" id="total-records">--</dd>
+              <dd class="fact-help" id="tech-records-help">Job rows across every tracked date.</dd>
+            </div>
+            <div class="fact">
+              <dt>History</dt>
+              <dd class="fact-value" id="freshness-value">--</dd>
+              <dd class="fact-help" id="freshness-label">Waiting for data...</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="detail">
+          <h2 class="aside-title">How to read the list</h2>
+          <p id="plain-language-copy">
+            Share is the percentage of tech postings that mention a skill. Change compares the first and latest
+            snapshot in a 30-day window, in percentage points (pp). A skill counts as rising or declining only
+            when it moves more than 0.30 pp.
+          </p>
+        </div>
+
+        <div class="actions">
+          <form class="search-card" id="search-form" role="search" novalidate>
+            <label class="search-label" for="query">Search job postings</label>
+            <div class="search-row">
+              <input id="query" name="query" type="search" maxlength="200"
+                placeholder="Skill, role or keyword">
+              <button id="search-button" class="ts-button" type="submit">Search</button>
+              <button id="clear-search" type="button" class="secondary-button" hidden>Clear</button>
+            </div>
+
+            <div class="location-controls">
+              <label class="search-sublabel" for="location-input">Location</label>
+              <div class="search-row">
+                <input id="location-input" name="location" type="search" maxlength="120"
+                  placeholder="City, country or region">
+                <button id="detect-location-btn" type="button" class="secondary-button">Use my location</button>
+              </div>
+              <label class="checkbox-inline">
+                <input id="include-remote" type="checkbox" checked>
+                <span>Include worldwide remote jobs</span>
+              </label>
+              <p class="location-status" id="location-status" hidden></p>
+            </div>
+
+            <p class="field-error" id="search-error" hidden></p>
+
+            <div class="suggestions" aria-label="Quick skill searches">
               <button type="button" class="suggestion" data-query="python">Python</button>
               <button type="button" class="suggestion" data-query="react">React</button>
               <button type="button" class="suggestion" data-query="aws">AWS</button>
               <button type="button" class="suggestion" data-query="machine learning">Machine learning</button>
             </div>
+            <div class="suggestions location-suggestions" aria-label="Quick location filters">
+              <button type="button" class="suggestion" id="near-me-chip" data-location="" hidden>Near me</button>
+              <button type="button" class="suggestion" data-location="Worldwide">Worldwide</button>
+              <button type="button" class="suggestion" data-location="United States">United States</button>
+              <button type="button" class="suggestion" data-location="Germany">Germany</button>
+              <button type="button" class="suggestion" data-location="United Kingdom">United Kingdom</button>
+              <button type="button" class="suggestion" data-location="">All locations</button>
+            </div>
           </form>
         </div>
-
-        <aside class="hero-side">
-          <div class="stat-grid" id="stat-grid">
-            <article class="stat-card">
-              <div class="stat-label">Snapshot records</div>
-              <div class="stat-value" id="total-records">--</div>
-              <div class="stat-help">All job rows across every tracked date.</div>
-            </article>
-            <article class="stat-card">
-              <div class="stat-label">Distinct jobs</div>
-              <div class="stat-value" id="distinct-jobs">--</div>
-              <div class="stat-help">Unique real jobs in the current dataset.</div>
-            </article>
-            <article class="stat-card">
-              <div class="stat-label">Tracked skills</div>
-              <div class="stat-value" id="tracked-skills">--</div>
-              <div class="stat-help">Technology skills analyzed per snapshot.</div>
-            </article>
-            <article class="stat-card">
-              <div class="stat-label">Rising skills</div>
-              <div class="stat-value positive" id="rising-skills">--</div>
-              <div class="stat-help">Showing up more often in recent job posts.</div>
-            </article>
-            <article class="stat-card">
-              <div class="stat-label">Declining skills</div>
-              <div class="stat-value negative" id="declining-skills">--</div>
-              <div class="stat-help">Appearing less often than before.</div>
-            </article>
-            <article class="stat-card">
-              <div class="stat-label">Data freshness</div>
-              <div class="stat-value" id="freshness-value">--</div>
-              <div class="stat-help" id="freshness-label">Waiting for data...</div>
-            </article>
-          </div>
-
-          <div class="plain-language panel-soft">
-            <div class="plain-title">How to read this</div>
-            <p id="plain-language-copy">
-              Rising means the skill is appearing in more jobs. Declining means it is appearing in fewer jobs.
-              Stable means there is no clear change yet.
-            </p>
-          </div>
-        </aside>
       </section>
 
-      <section class="section">
-        <div class="section-head">
-          <div>
-            <p class="section-kicker">Current market signal</p>
-            <h2>Skills worth watching</h2>
-          </div>
-          <p class="section-note" id="trend-note">Loading the latest trend run...</p>
+      <section class="band" aria-labelledby="search-heading" id="search-section">
+        <div class="band-head">
+          <h2 id="search-heading">Matching job postings</h2>
+          <p class="section-note" id="result-count">Search for a skill, role, or location to see matching jobs.</p>
         </div>
-        <div class="trend-grid" id="trend-grid" aria-live="polite"></div>
-      </section>
-
-      <section class="section">
-        <div class="section-head">
-          <div>
-            <p class="section-kicker">Search results</p>
-            <h2>Jobs that match your search</h2>
-          </div>
-          <p class="section-note" id="result-count">Search for a skill or role to see matching jobs.</p>
-        </div>
-        <div id="search-state" class="empty-state panel-soft">
-          Use the search box above to see recent jobs in plain language.
+        <div id="search-state" class="empty-state">
+          Use the search box above to list recent postings.
         </div>
         <div class="results-grid" id="results-grid" hidden></div>
+        <div class="pagination-bar" id="search-pagination" hidden>
+          <button type="button" class="secondary-button" id="prev-page">Previous page</button>
+          <span class="section-note" id="page-info"></span>
+          <button type="button" class="secondary-button" id="next-page">Next page</button>
+        </div>
       </section>
 
-      <section class="section">
-        <div class="section-head">
-          <div>
-            <p class="section-kicker">Beginner help</p>
-            <h2>What this dashboard tells you</h2>
+      <section class="band compare-band" aria-labelledby="compare-heading">
+        <div class="band-head">
+          <h2 id="compare-heading">Compare two skills</h2>
+          <p class="section-note">Both lines share one scale and the same snapshot dates.</p>
+        </div>
+
+        <div class="compare-panel">
+          <form class="compare-form" id="compare-form">
+            <label class="field-stack">
+              <span>First skill</span>
+              <select id="compare-skill-a" aria-label="First skill to compare"></select>
+            </label>
+            <label class="field-stack">
+              <span>Second skill</span>
+              <select id="compare-skill-b" aria-label="Second skill to compare"></select>
+            </label>
+            <button type="submit" class="ts-button">Compare skills</button>
+            <div class="compare-presets" aria-label="Quick comparisons">
+              <span class="presets-label">Try</span>
+              <button type="button" class="suggestion" data-compare="python,react">Python and React</button>
+              <button type="button" class="suggestion" data-compare="docker,kubernetes">Docker and Kubernetes</button>
+              <button type="button" class="suggestion" data-compare="aws,sql">AWS and SQL</button>
+            </div>
+          </form>
+          <p class="field-error" id="compare-error" hidden></p>
+
+          <div class="compare-empty" id="compare-empty">
+            Pick two skills, or start from <strong>Compare</strong> on any row above.
+          </div>
+
+          <div class="compare-output" id="compare-output" hidden>
+            <div class="compare-legend" id="compare-legend"></div>
+            <div class="chart-frame" id="compare-chart" aria-live="polite"></div>
+            <details class="trend-table-details">
+              <summary>Show daily values</summary>
+              <div class="trend-table-wrap">
+                <table class="trend-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Snapshot date</th>
+                      <th scope="col" id="compare-head-a">Skill A</th>
+                      <th scope="col" id="compare-head-b">Skill B</th>
+                    </tr>
+                  </thead>
+                  <tbody id="compare-table-body"></tbody>
+                </table>
+              </div>
+            </details>
           </div>
         </div>
-        <div class="info-grid">
-          <article class="info-card">
-            <h3>For job seekers</h3>
-            <p>Use the search box to check whether a skill is being asked for more often now or less often than before.</p>
-          </article>
-          <article class="info-card">
-            <h3>For career changers</h3>
-            <p>Look for skills that are stable or rising so you can focus your learning time where demand is stronger.</p>
-          </article>
-          <article class="info-card">
-            <h3>For hiring teams</h3>
-            <p>Compare skill names and spot shifts in the language used in job posts before they become obvious.</p>
-          </article>
+      </section>
+
+      <section class="band uses-band" aria-labelledby="help-heading">
+        <div class="band-head">
+          <h2 id="help-heading">What the numbers are good for</h2>
+          <p class="section-note">Shares describe postings, not hires or salaries. They show what employers ask for.</p>
         </div>
+        <dl class="uses">
+          <div>
+            <dt>Looking for work</dt>
+            <dd>Open a skill’s chart to see whether demand is building or cooling before you target roles.</dd>
+          </div>
+          <div>
+            <dt>Changing careers</dt>
+            <dd>Favour skills that hold a large share and keep rising across several snapshots.</dd>
+          </div>
+          <div>
+            <dt>Hiring</dt>
+            <dd>Watch how common each part of an engineering stack is on public job boards.</dd>
+          </div>
+        </dl>
       </section>
     </main>
+
+    <footer class="site-footer">
+      <p>
+        <strong>Pre-connected sources.</strong> Public tech job postings aggregated daily from
+        <a href="https://remoteok.com" target="_blank" rel="noopener noreferrer">RemoteOK</a>,
+        <a href="https://remotive.com" target="_blank" rel="noopener noreferrer">Remotive</a>,
+        <a href="https://www.arbeitnow.com" target="_blank" rel="noopener noreferrer">Arbeitnow</a>,
+        <a href="https://himalayas.app" target="_blank" rel="noopener noreferrer">Himalayas</a> and
+        <a href="https://jobicy.com" target="_blank" rel="noopener noreferrer">Jobicy</a>.
+      </p>
+      <p>
+        <strong>Method and privacy.</strong> Share is the percentage of tracked tech postings that mention each skill over a rolling 30-day window, with a ±0.30 pp threshold for rising and declining. SkillDrift sets no tracking cookies, self-hosts its fonts and detects your region locally in your browser without sending coordinates to third-party services.
+      </p>
+    </footer>
   </div>
 
-  <dialog class="settings-dialog" id="settings-dialog">
-    <form method="dialog" class="settings-panel" id="settings-form">
+  <dialog class="skill-dialog" id="skill-dialog" aria-labelledby="skill-dialog-title">
+    <div class="settings-panel skill-detail-panel">
       <div class="settings-header">
-        <div>
-          <p class="section-kicker">Connection</p>
-          <h2>Connect the data source</h2>
-        </div>
-        <button class="icon-button" value="cancel" aria-label="Close settings" type="submit">×</button>
+        <h2 id="skill-dialog-title">Skill trend</h2>
+        <button class="icon-button" id="close-skill-dialog" aria-label="Close skill detail" type="button">×</button>
       </div>
 
-      <p class="settings-copy">
-        Paste the API address that serves the SkillDrift data. If you leave this blank, the dashboard will fall
-        back to demo data so it still looks polished on Vercel or any static host.
-      </p>
+      <div class="skill-dialog-toolbar">
+        <div class="skill-detail-meta" id="skill-detail-meta"></div>
+        <div class="window-tabs" id="skill-window-tabs" role="group" aria-label="Lookback window">
+          <button type="button" class="window-tab" data-window="7">7 days</button>
+          <button type="button" class="window-tab" data-window="14">14 days</button>
+          <button type="button" class="window-tab is-active" data-window="30">30 days</button>
+          <button type="button" class="window-tab" data-window="90">90 days</button>
+        </div>
+      </div>
 
-      <label class="search-label" for="api-base">API base URL</label>
-      <input id="api-base" name="apiBase" type="url" placeholder="https://api.example.com" autocomplete="off">
+      <div class="skill-detail-metrics" id="skill-detail-metrics"></div>
+      <div class="chart-frame" id="skill-chart" aria-live="polite"></div>
+
+      <details class="trend-table-details">
+        <summary>Show daily values</summary>
+        <div class="trend-table-wrap">
+          <table class="trend-table">
+            <thead>
+              <tr>
+                <th scope="col">Snapshot date</th>
+                <th scope="col">Share</th>
+                <th scope="col">Mentions</th>
+                <th scope="col">Tech jobs</th>
+              </tr>
+            </thead>
+            <tbody id="skill-table-body"></tbody>
+          </table>
+        </div>
+      </details>
 
       <div class="settings-actions">
-        <button type="button" class="secondary-button" id="reset-api">Use local default</button>
-        <button type="submit" class="primary-button">Save</button>
+        <button type="button" class="secondary-button" id="skill-dialog-done">Close</button>
+        <button type="button" class="ts-button" id="skill-search-cta">Search matching jobs</button>
       </div>
-    </form>
+    </div>
   </dialog>
 
-  <script>
-    window.SKILLDRIFT_DEMO = {
-      trends: [
-        { skill: "python", drift: 1.26, current_pct: 4.82, snapshots: 7, status: "rising" },
-        { skill: "react", drift: 0.54, current_pct: 3.21, snapshots: 7, status: "rising" },
-        { skill: "aws", drift: 0.33, current_pct: 2.48, snapshots: 7, status: "rising" },
-        { skill: "sql", drift: -0.12, current_pct: 3.95, snapshots: 7, status: "stable" },
-        { skill: "docker", drift: -0.44, current_pct: 1.71, snapshots: 7, status: "declining" },
-        { skill: "kubernetes", drift: -0.78, current_pct: 1.22, snapshots: 7, status: "declining" }
-      ],
-      jobs: [
-        {
-          id: "demo-1",
-          title: "Senior Python Engineer",
-          company: "Aurora Labs",
-          tags: ["Python", "FastAPI", "PostgreSQL"],
-          description: "Build internal tools, improve APIs, and ship clean automation for operations teams.",
-          source_url: "https://example.com"
-        },
-        {
-          id: "demo-2",
-          title: "Frontend Developer",
-          company: "Northstar",
-          tags: ["React", "TypeScript", "Design Systems"],
-          description: "Create responsive customer experiences and turn product ideas into polished UI.",
-          source_url: "https://example.com"
-        },
-        {
-          id: "demo-3",
-          title: "Cloud Platform Engineer",
-          company: "Helio Systems",
-          tags: ["AWS", "Docker", "Kubernetes"],
-          description: "Operate deployment pipelines, keep services healthy, and support release automation.",
-          source_url: "https://example.com"
-        }
-      ]
-    };
-  </script>
-  <script src="/app.js" defer></script>
+  <script type="module" src="/static/js/main.js"></script>
 </body>
 </html>

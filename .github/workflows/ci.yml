@@ -5,7 +5,8 @@ on:
   pull_request:
 
 jobs:
-  test:
+  backend:
+    name: Backend Lint, Tests & Security Audit
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,7 +14,30 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
-      - run: pytest --cov=skilldrift --cov-report=term-missing
+      - run: pytest --cov=skilldrift --cov-report=term-missing --cov-fail-under=80
+      - name: Audit runtime dependencies for known CVEs
+        run: pip-audit -r requirements.txt --strict
 
+  e2e:
+    name: Frontend E2E, Responsive & Accessibility (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: pip install -r requirements.txt
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

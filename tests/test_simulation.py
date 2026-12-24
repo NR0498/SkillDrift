@@ -1,8 +1,10 @@
 from datetime import UTC, datetime
 
+import pytest
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.pool import StaticPool
 
+from skilldrift.config import Settings
 from skilldrift.db import job_snapshots
 from skilldrift.simulation import simulate_history
 
@@ -31,14 +33,37 @@ def test_simulation_is_idempotent_with_fixed_seed():
                 "snapshot_date": today,
                 "source": "test",
                 "source_url": "https://example.com/job",
+                "is_tech_role": True,
             },
         )
 
-    first = simulate_history(days=3, seed=7, engine=engine)
-    second = simulate_history(days=3, seed=7, engine=engine)
+    first = simulate_history(
+        days=3,
+        seed=7,
+        engine=engine,
+        settings=Settings(environment="development"),
+    )
+    second = simulate_history(
+        days=3,
+        seed=7,
+        engine=engine,
+        settings=Settings(environment="development"),
+    )
     with engine.connect() as connection:
         total = connection.execute(select(func.count()).select_from(job_snapshots)).scalar_one()
 
     assert first > 0
     assert second == 0
     assert total == first + 1
+
+
+def test_simulation_refuses_to_run_in_production_by_default():
+    engine = memory_engine()
+    job_snapshots.create(engine)
+    with pytest.raises(RuntimeError, match="production"):
+        simulate_history(
+            days=3,
+            seed=7,
+            engine=engine,
+            settings=Settings(environment="production"),
+        )

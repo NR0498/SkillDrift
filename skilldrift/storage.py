@@ -15,23 +15,34 @@ logger = logging.getLogger(__name__)
 
 def upload_run_summary(summary: dict[str, Any], settings: Settings | None = None) -> str | None:
     settings = settings or get_settings()
+    if not settings.s3_bucket:
+        logger.info("S3_BUCKET is not configured; skipping run summary upload")
+        return None
+
     client_kwargs: dict[str, Any] = {
         "region_name": settings.aws_region,
     }
-    if settings.aws_endpoint_url:
-        client_kwargs["endpoint_url"] = settings.aws_endpoint_url
-    if settings.aws_access_key_id and settings.aws_secret_access_key:
-        client_kwargs["aws_access_key_id"] = settings.aws_access_key_id
-        client_kwargs["aws_secret_access_key"] = settings.aws_secret_access_key
+    endpoint_url = settings.effective_aws_endpoint_url
+    if endpoint_url:
+        client_kwargs["endpoint_url"] = endpoint_url
+
+    access_key = settings.effective_aws_access_key_id
+    secret_key = settings.effective_aws_secret_access_key
+    if access_key and secret_key:
+        client_kwargs["aws_access_key_id"] = access_key
+        client_kwargs["aws_secret_access_key"] = secret_key
+
     if settings.aws_session_token:
-        client_kwargs["aws_session_token"] = settings.aws_session_token
+        token = settings.aws_session_token.get_secret_value()
+        if token:
+            client_kwargs["aws_session_token"] = token
 
     client = boto3.client("s3", **client_kwargs)
     try:
         client.head_bucket(Bucket=settings.s3_bucket)
     except ClientError:
         create_args: dict[str, Any] = {"Bucket": settings.s3_bucket}
-        if not settings.aws_endpoint_url and settings.aws_region != "us-east-1":
+        if not endpoint_url and settings.aws_region != "us-east-1":
             create_args["CreateBucketConfiguration"] = {"LocationConstraint": settings.aws_region}
         client.create_bucket(**create_args)
 

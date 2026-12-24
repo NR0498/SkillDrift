@@ -15,6 +15,11 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Delete generated date range before inserting it again",
     )
+    parser.add_argument(
+        "--allow-production-simulation",
+        action="store_true",
+        help="Explicitly allow synthetic backfill even when ENVIRONMENT=production.",
+    )
     return parser.parse_args()
 
 
@@ -22,8 +27,15 @@ def main() -> None:
     args = parse_args()
     settings = get_settings()
     configure_logging(settings.log_level)
-    initialize_databases(settings)
-    inserted = simulate_history(days=args.days, seed=args.seed, replace=args.replace)
+    if not settings.is_production:
+        initialize_databases(settings)
+    inserted = simulate_history(
+        days=args.days,
+        seed=args.seed,
+        replace=args.replace,
+        allow_production=args.allow_production_simulation,
+        settings=settings,
+    )
     print(f"[Simulation] inserted={inserted} days={args.days} seed={args.seed}")
 
 

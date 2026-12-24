@@ -1,3 +1,7 @@
+param(
+    [switch]$IncludeDemoHistory
+)
+
 $ErrorActionPreference = "Stop"
 
 $python = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
@@ -6,6 +10,12 @@ if (-not (Test-Path $python)) {
 }
 
 & $python ingest.py
-& $python simulate_history.py --days 6
+if ($IncludeDemoHistory) {
+    & $python simulate_history.py --days 6
+}
 & $python indexer.py
-& $python trend_engine.py
+if ($IncludeDemoHistory) {
+    & $python trend_engine.py --include-simulated
+} else {
+    & $python trend_engine.py
+}

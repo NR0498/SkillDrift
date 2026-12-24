@@ -6,12 +6,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openjdk-17-jre-headless curl \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 skilldrift \
+    && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin skilldrift
 
 WORKDIR /app
 COPY requirements-pipeline.txt requirements.txt ./
 RUN pip install --no-cache-dir -r requirements-pipeline.txt
-COPY . .
+
+COPY --chown=skilldrift:skilldrift . .
+USER skilldrift
 
 CMD ["python", "trend_engine.py"]
-

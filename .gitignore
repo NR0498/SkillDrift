@@ -1,4 +1,5 @@
 .venv/
+.venv-*/
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -11,14 +12,16 @@ htmlcov/
 data/*.db
 data/*.db-*
 data/*.sqlite*
-!data/jobs.db
-!data/trends.db
+spark.err.txt
+spark.out.txt
 output/
 .idea/
 .vscode/
 .DS_Store
 .vercel/
 .tools/
-
-.vercel
-.env*
+.impeccable/
+.taste-skill/
+node_modules/
+test-results/
+playwright-report/

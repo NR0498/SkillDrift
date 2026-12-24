@@ -11,11 +11,13 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.engine import Engine
 
+from skilldrift.config import Settings, get_settings
 from skilldrift.db import get_jobs_engine, job_snapshots
 
 logger = logging.getLogger(__name__)
 
-# A controlled demo signal. Positive values make a job more likely to appear near today;
+# Controlled demo signal aligned strictly with tracked SKILLS.
+# Positive values make a job more likely to appear near today;
 # negative values make it more likely in older snapshots.
 DEMO_SLOPES = {
     "python": 0.06,
@@ -26,8 +28,6 @@ DEMO_SLOPES = {
     "rag": 0.18,
     "kubernetes": 0.07,
     "java": -0.04,
-    "jquery": -0.12,
-    "php": -0.06,
 }
 
 
@@ -50,11 +50,19 @@ def simulate_history(
     seed: int = 42,
     replace: bool = False,
     engine: Engine | None = None,
+    allow_production: bool = False,
+    settings: Settings | None = None,
 ) -> int:
+    settings = settings or get_settings()
+    if settings.is_production and not allow_production:
+        raise RuntimeError(
+            "Refusing to run simulate_history in production. "
+            "Pass allow_production=True (or --allow-production-simulation) to override."
+        )
     if days < 1 or days > 90:
         raise ValueError("days must be between 1 and 90")
 
-    engine = engine or get_jobs_engine()
+    engine = engine or get_jobs_engine(settings)
     today = datetime.now(UTC).date()
 
     with engine.begin() as connection:
@@ -91,6 +99,7 @@ def simulate_history(
                 text = " ".join((row["title"] or "", row["tags"] or "", row["description"] or ""))
                 rng = random.Random(_stable_seed(seed, row["id"], target_date))
                 if rng.random() <= _appearance_probability(text, day_index, len(target_dates)):
+                    base_source = str(row["source"]).removesuffix(":simulated")
                     generated.append(
                         {
                             "id": row["id"],
@@ -98,11 +107,17 @@ def simulate_history(
                             "company": row["company"],
                             "tags": row["tags"],
                             "description": row["description"],
+                            "location": row.get("location", "") or "",
+                            "is_remote": bool(row.get("is_remote", True)),
                             "snapshot_date": target_date,
-                            "source": f"{row['source']}:simulated",
+                            "source": f"{base_source}:simulated",
                             "source_url": row["source_url"],
+                            "is_tech_role": row.get("is_tech_role", True),
                         }
                     )
+
+        if not generated:
+            return 0
 
         dialect = engine.dialect.name
         if dialect == "postgresql":

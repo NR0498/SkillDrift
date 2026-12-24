@@ -1,0 +1,50 @@
+name: Launch Verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Target deployment URL (e.g. https://skilldrift.vercel.app)"
+        required: true
+        type: string
+      strict_solr:
+        description: "Fail if Apache Solr is unavailable"
+        required: false
+        default: false
+        type: boolean
+      min_snapshot_days:
+        description: "Minimum real snapshot days required"
+        required: false
+        default: "7"
+        type: string
+      load_duration_seconds:
+        description: "Load smoke test duration in seconds"
+        required: false
+        default: "30"
+        type: string
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run Milestone 8 pre-launch audit
+        run: |
+          ARGS="--base-url ${{ inputs.base_url }} --min-snapshot-days ${{ inputs.min_snapshot_days }}"
+          if [ "${{ inputs.strict_solr }}" = "true" ]; then
+            ARGS="$ARGS --strict-solr"
+          fi
+          python scripts/launch_audit.py $ARGS
+      - name: Run 20-VU load smoke test
+        run: |
+          python scripts/load_smoke.py \
+            --base-url "${{ inputs.base_url }}" \
+            --concurrency 20 \
+            --duration "${{ inputs.load_duration_seconds }}" \
+            --max-p95-ms 500
