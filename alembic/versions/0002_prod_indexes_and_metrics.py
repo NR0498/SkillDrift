@@ -54,9 +54,9 @@ def upgrade() -> None:
             op.execute(
                 sa.text(
                     "CREATE INDEX IF NOT EXISTS idx_job_snapshots_fts ON job_snapshots "
-                    "USING GIN (to_tsvector('english', concat_ws(' ', "
-                    "coalesce(title, ''), coalesce(company, ''), "
-                    "coalesce(tags, ''), coalesce(description, ''))))"
+                    "USING GIN (to_tsvector('english', "
+                    "coalesce(title, '') || ' ' || coalesce(company, '') || ' ' || "
+                    "coalesce(tags, '') || ' ' || coalesce(description, '')))"
                 )
             )
 

@@ -1,12 +1,6 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
-  "rewrites": [
-    { "source": "/health", "destination": "/api/index" },
-    { "source": "/stats", "destination": "/api/index" },
-    { "source": "/skills/:path*", "destination": "/api/index" },
-    { "source": "/search", "destination": "/api/index" }
-  ],
   "headers": [
     {
       "source": "/static/fonts/(.*)",

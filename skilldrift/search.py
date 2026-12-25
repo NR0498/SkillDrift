@@ -380,16 +380,16 @@ class SolrSearch:
         # Text query filtering
         if cleaned_query:
             if engine.dialect.name == "postgresql":
-                search_vector = func.to_tsvector(
-                    "english",
-                    func.concat_ws(
-                        " ",
-                        func.coalesce(job_snapshots.c.title, ""),
-                        func.coalesce(job_snapshots.c.company, ""),
-                        func.coalesce(job_snapshots.c.tags, ""),
-                        func.coalesce(job_snapshots.c.description, ""),
-                    ),
+                doc_text = (
+                    func.coalesce(job_snapshots.c.title, "")
+                    + " "
+                    + func.coalesce(job_snapshots.c.company, "")
+                    + " "
+                    + func.coalesce(job_snapshots.c.tags, "")
+                    + " "
+                    + func.coalesce(job_snapshots.c.description, "")
                 )
+                search_vector = func.to_tsvector("english", doc_text)
                 ts_query = func.websearch_to_tsquery("english", cleaned_query)
                 filters.append(search_vector.op("@@")(ts_query))
                 order_clauses.append(desc(func.ts_rank_cd(search_vector, ts_query)))
