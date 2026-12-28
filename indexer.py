@@ -90,12 +90,26 @@ def index_jobs(
     solr_client: Any | None = None,
 ) -> int:
     settings = settings or get_settings()
+    solr_url = (settings.solr_url or "").strip()
+    if solr_client is None and not solr_url:
+        # Apache Solr is optional: the API serves search from the PostgreSQL
+        # full-text fallback when no index is configured, so an unset SOLR_URL
+        # skips indexing instead of failing the entire pipeline run.
+        print(
+            "[Solr] skipped: SOLR_URL is not configured. "
+            "Search uses the database full-text fallback."
+        )
+        return 0
+    if solr_client is None and not solr_url.lower().startswith(("http://", "https://")):
+        raise ValueError(
+            f"SOLR_URL must be an absolute http:// or https:// URL, got {solr_url!r}"
+        )
     engine = engine or get_jobs_engine(settings)
     retention_days = (
         retention_days if retention_days is not None else settings.solr_retention_days
     )
     solr = solr_client or pysolr.Solr(
-        settings.solr_url,
+        solr_url,
         always_commit=False,
         timeout=30,
         auth=_solr_auth(settings),
