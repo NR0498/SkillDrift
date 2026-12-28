@@ -53,7 +53,22 @@ jobs:
         run: alembic upgrade head
       - name: Ingest current snapshot
         run: python ingest.py
+      - name: Check Apache Solr configuration
+        run: |
+          if [ -z "$SOLR_URL" ]; then
+            echo "::notice title=Solr indexing skipped::SOLR_URL is not configured, so Solr indexing is skipped and search keeps serving from the PostgreSQL full-text fallback."
+            {
+              echo "### Solr indexing skipped"
+              echo ""
+              echo "\`SOLR_URL\` is not configured for this repository, so the Solr index was not updated."
+              echo "The API serves search from the PostgreSQL full-text fallback, so ingestion, trends and smoke checks still run."
+              echo "To enable Solr indexing, set the repository secrets \`SOLR_URL\`, \`SOLR_USERNAME\` and \`SOLR_PASSWORD\` to a Solr 9.x core reachable from GitHub-hosted runners."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "SOLR_URL is configured; Solr indexing will run."
+          fi
       - name: Index deduplicated jobs in Solr
+        if: env.SOLR_URL != ''
         run: python indexer.py
       - name: Compute and persist trends (S3 uploaded when S3_BUCKET is set)
         run: python trend_engine.py
